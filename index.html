@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مشغل فيديو 360 درجة</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- أيقونات -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- ملف التنسيق -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- مكتبات THREE.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/DeviceOrientationControls.js"></script>
+</head>
+
+<body>
+  <div id="container">
+
+    <!-- شاشة التحميل -->
+    <div id="loading">
+      <div class="spinner"></div>
+      <div>جاري تحميل الفيديو...</div>
+    </div>
+
+    <!-- مشغل الفيديو -->
+    <div id="videoContainer">
+      <video id="videoPlayer" crossorigin="anonymous" loop playsinline webkit-playsinline>
+        <!-- استخدمنا سيرفر وسيط لتجاوز CORS -->
+        <source src="https://pixeldrain.com/api/file/Ve2iAF6E" type="video/mp4">
+      </video>
+
+      <div id="canvasContainer"></div>
+
+      <!-- طبقة VR -->
+      <div class="vr-overlay" style="display:none;">
+        <div class="vr-divider"></div>
+        <div class="vr-controls" style="display:none;">
+          <button class="vr-control-btn" id="vrPlayPause"><i class="fas fa-pause"></i></button>
+          <button class="vr-control-btn" id="vrExit"><i class="fas fa-times"></i></button>
+          <button class="vr-control-btn" id="vrResetView"><i class="fas fa-crosshairs"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- مؤشر الوضع -->
+    <div id="modeIndicator">
+      <i class="fas fa-vr-cardboard"></i>
+      <span>وضع العرض: عادي</span>
+    </div>
+
+    <!-- التعليمات -->
+    <div class="instructions">
+      على الكمبيوتر: اسحب بالماوس للتحريك | على الهاتف: حرّك جهازك للتحريك
+    </div>
+
+    <!-- عناصر التحكم -->
+    <div id="controls">
+      <div id="progressContainer"><div id="progressBar"></div></div>
+      <div id="timeDisplay">
+        <span id="currentTime">00:00</span>
+        <span id="duration">00:00</span>
+      </div>
+
+      <div id="mainControls">
+        <div id="leftControls">
+          <button id="playPause" class="control-btn"><i class="fas fa-play"></i></button>
+
+          <div id="volumeContainer">
+            <button id="volumeBtn" class="control-btn"><i class="fas fa-volume-up"></i></button>
+            <div id="volumeSlider"><div id="volumeLevel"></div></div>
+          </div>
+
+          <button id="qualityToggle" class="control-btn" title="تبديل الجودة">
+            <i class="fas fa-tachometer-alt"></i>
+          </button>
+        </div>
+
+        <div id="rightControls">
+          <button id="vrButton"><i class="fas fa-vr-cardboard"></i><span>وضع VR</span></button>
+          <button id="fullscreenBtn" class="control-btn"><i class="fas fa-expand"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- زر الإعدادات المتقدمة -->
+    <button id="advancedToggle"><i class="fas fa-sliders-h"></i></button>
+
+    <!-- لوحة التحكم المتقدمة -->
+    <div class="advanced-controls" id="advancedControls" style="display:none;">
+      <div class="control-header">
+        <h3>الإعدادات المتقدمة</h3>
+        <button class="close-btn" id="closeAdvanced"><i class="fas fa-times"></i></button>
+      </div>
+
+      <!-- إعدادات الفيديو -->
+      <div class="control-group">
+        <h4>إعدادات الفيديو</h4>
+        <div class="control-row">
+          <span class="control-label">الجودة:</span>
+          <button class="toggle-btn active" id="qualityBtn">HD</button>
+        </div>
+        <div class="control-row">
+          <span class="control-label">جودة الفيديو:</span>
+          <span class="control-value" id="currentQualityValue">
+            <span class="quality-indicator auto-quality">تلقائي</span>
+          </span>
+        </div>
+
+        <select class="quality-selector" id="qualitySelector">
+          <option value="auto">تلقائي</option>
+          <option value="144p">144p (100 Kbps)</option>
+          <option value="240p">240p (250 Kbps)</option>
+          <option value="360p">360p (500 Kbps)</option>
+          <option value="480p">480p (800 Kbps)</option>
+          <option value="720p">720p (HD) (1.5 Mbps)</option>
+          <option value="1080p">1080p (Full HD) (3 Mbps)</option>
+          <option value="1440p">1440p (2K) (6 Mbps)</option>
+          <option value="2160p">2160p (4K) (12 Mbps)</option>
+        </select>
+
+        <div class="control-row">
+          <span class="control-label">سرعة الشبكة:</span>
+          <span class="control-value" id="networkSpeedValue">جاري القياس...</span>
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">حالة الجودة:</span>
+          <span class="control-value" id="qualityStatus">تلقائي</span>
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">التكرار:</span>
+          <button class="toggle-btn active" id="loopBtn">ON</button>
+        </div>
+      </div>
+
+      <!-- إعدادات VR -->
+      <div class="control-group">
+        <h4>إعدادات VR</h4>
+
+        <div class="control-row">
+          <span class="control-label">المسافة بين العينين:</span>
+          <span class="control-value" id="ipdValue">0.5</span>
+        </div>
+        <input type="range" class="slider" id="ipdSlider" min="0.1" max="1.5" step="0.1" value="0.5">
+
+        <div class="control-row">
+          <span class="control-label">حجم الإطار:</span>
+          <span class="control-value" id="frameSizeValue">100%</span>
+        </div>
+        <input type="range" class="slider" id="frameSizeSlider" min="70" max="130" step="5" value="100">
+
+        <div class="control-row">
+          <span class="control-label">مقياس العرض:</span>
+          <span class="control-value" id="scaleValue">100%</span>
+        </div>
+        <input type="range" class="slider" id="scaleSlider" min="50" max="150" step="5" value="100">
+
+        <div class="control-row">
+          <span class="control-label">عكس الصورة:</span>
+          <button class="toggle-btn" id="invertBtn">OFF</button>
+        </div>
+      </div>
+
+      <!-- التحكم بالوقت -->
+      <div class="control-group">
+        <h4>التحكم بالوقت</h4>
+        <div class="time-controls">
+          <button class="time-btn" id="back10s">-10s</button>
+          <span class="control-value" id="timeDisplayAdv">00:00 / 00:00</span>
+          <button class="time-btn" id="forward10s">+10s</button>
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">سرعة التشغيل:</span>
+          <span class="control-value" id="speedValue">1.0x</span>
+        </div>
+        <input type="range" class="slider" id="speedSlider" min="0.25" max="2.0" step="0.25" value="1.0">
+      </div>
+
+      <!-- إعدادات الصوت -->
+      <div class="control-group">
+        <h4>إعدادات الصوت</h4>
+        <div class="control-row">
+          <span class="control-label">مسار الصوت:</span>
+          <span class="control-value">Track 1</span>
+        </div>
+        <div class="control-row">
+          <span class="control-label">مستوى الصوت:</span>
+          <span class="control-value" id="audioLevelValue">50%</span>
+        </div>
+        <input type="range" class="slider" id="audioLevelSlider" min="0" max="100" step="5" value="50">
+      </div>
+
+      <button class="reset-btn" id="resetBtn">إعادة الضبط</button>
+    </div>
+  </div>
+
+  <!-- سكربت الوظائف -->
+  <script src="main.js"></script>
+</body>
+</html>
